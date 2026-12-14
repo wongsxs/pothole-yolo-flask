@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pothole AI Detector • YOLO11n + Flask</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: #070b14; color: #f8fafc; min-height: 100vh; display: flex; justify-content: center; padding: 32px 16px; }
+    .container { width: 100%; max-width: 820px; background: #0f172a; border: 2px solid #1e293b; border-radius: 20px; padding: 28px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; flex-wrap: wrap; gap: 12px; }
+    h1 { font-size: 24px; font-weight: 800; color: #00f0ff; }
+    .badge { font-size: 13px; font-weight: 700; padding: 6px 14px; border-radius: 999px; background: rgba(0,240,255,0.15); color: #00f0ff; border: 1px solid #00f0ff; }
+    .controls { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; background: #020617; padding: 16px; border-radius: 14px; border: 1px solid #1e293b; }
+    input[type="file"] { flex: 1; color: #cbd5e1; }
+    .slider-wrap { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #94a3b8; }
+    button { background: #2ecc71; color: #04150a; font-weight: 800; border: none; padding: 10px 22px; border-radius: 10px; cursor: pointer; font-size: 15px; }
+    button:hover { background: #27ae60; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+    .stat-card { background: #020617; border: 1px solid #1e293b; border-radius: 12px; padding: 14px; text-align: center; }
+    .stat-label { font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; }
+    .stat-val { font-size: 24px; font-weight: 900; margin-top: 4px; color: #ffd152; }
+    .preview { width: 100%; min-height: 320px; background: #020617; border: 2px dashed #334155; border-radius: 14px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .preview img { max-width: 100%; max-height: 520px; display: block; }
+    .error { color: #ff4757; font-weight: 700; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🕳️ Pothole AI Detector (YOLO11n)</h1>
+      <span class="badge">Upload Gambar • Flask + OpenCV</span>
+    </div>
+
+    <div class="controls">
+      <input type="file" id="fileInput" accept="image/*" />
+      <div class="slider-wrap">
+        <label for="confSlider">Conf: <strong id="confVal">0.35</strong></label>
+        <input type="range" id="confSlider" min="0.15" max="0.85" step="0.05" value="0.35" />
+      </div>
+      <button id="detectBtn">Deteksi Lubang</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-label">Jumlah Lubang</div>
+        <div class="stat-val" id="countVal">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Status Jalan</div>
+        <div class="stat-val" id="statusVal">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Skor Tertinggi</div>
+        <div class="stat-val" id="maxConfVal">-</div>
+      </div>
+    </div>
+
+    <div class="preview" id="previewBox">
+      <span style="color:#64748b;">Upload foto jalan berlubang lalu klik Deteksi Lubang</span>
+    </div>
+    <div class="error" id="errBox"></div>
+  </div>
+
+  <script>
+    const slider = document.getElementById("confSlider");
+    const confVal = document.getElementById("confVal");
+    slider.oninput = () => (confVal.textContent = Number(slider.value).toFixed(2));
+
+    document.getElementById("detectBtn").onclick = async () => {
+      const file = document.getElementById("fileInput").files[0];
+      const errBox = document.getElementById("errBox");
+      errBox.textContent = "";
+      if (!file) { errBox.textContent = "Pilih foto jalan terlebih dahulu."; return; }
+
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("conf", slider.value);
+
+      document.getElementById("previewBox").innerHTML = '<span style="color:#00f0ff;">Memproses inferensi YOLO11n...</span>';
+      try {
+        const res = await fetch("/predict", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Gagal mendeteksi.");
+
+        document.getElementById("countVal").textContent = data.pothole_count;
+        const stEl = document.getElementById("statusVal");
+        stEl.textContent = data.road_status;
+        stEl.style.color = data.road_status === "AMAN" ? "#2ecc71" : data.road_status === "WASPADA" ? "#ffd152" : "#ff4757";
+        const topConf = data.detections.length ? (Math.max(...data.detections.map(d => d.confidence)) * 100).toFixed(1) + "%" : "0%";
+        document.getElementById("maxConfVal").textContent = topConf;
+        document.getElementById("previewBox").innerHTML = `<img src="${data.image}" alt="Hasil Deteksi" />`;
+      } catch (err) {
+        errBox.textContent = err.message;
+        document.getElementById("previewBox").innerHTML = '<span style="color:#64748b;">Gagal memuat hasil.</span>';
+      }
+    };
+  </script>
+</body>
+</html>

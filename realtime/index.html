@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Real-Time Pothole Detector • YOLO11n</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: #070b14; color: #f8fafc; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; }
+    .card { width: 100%; max-width: 900px; background: #0f172a; border: 2px solid #00f0ff; border-radius: 20px; padding: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.6); }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    h1 { font-size: 22px; color: #00f0ff; }
+    .live { background: rgba(255,71,87,0.2); color: #ff4757; border: 1px solid #ff4757; padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 13px; }
+    .stream { width: 100%; border-radius: 14px; border: 2px solid #1e293b; display: block; background: #000; min-height: 400px; object-fit: contain; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="top">
+      <h1>📷 Real-Time Deteksi Jalan Berlubang (YOLO11n)</h1>
+      <span class="live">● LIVE MJPEG STREAM</span>
+    </div>
+    <img class="stream" src="/video_stream" alt="Live Pothole Detection Stream" />
+  </div>
+</body>
+</html>
